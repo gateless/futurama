@@ -1,7 +1,7 @@
 (ns futurama.deferred-test
   (:require [clojure.test :refer [deftest testing is]]
-            [futurama.core :refer [!<!! !<! async thread]]
-            [clojure.core.async :refer [go timeout put! take! >! <! <!!] :as a]
+            [futurama.core :refer [!<!! !<! async thread timeout]]
+            [clojure.core.async :refer [go put! take! >! <! <!!] :as a]
             [manifold.deferred :as d])
   (:import [java.util.concurrent CompletableFuture]))
 

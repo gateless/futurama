@@ -65,6 +65,7 @@
    [futurama.core-async-patching :as cap]
    [futurama.impl :as impl]
    [futurama.state :as state]
+   [futurama.timeout :as timeout]
    [manifold.deferred :as d])
   (:import
    [clojure.core.async.impl.buffers PromiseBuffer]
@@ -947,3 +948,8 @@
     :else
     (doto (CompletableFuture.)
       (impl/complete! val))))
+
+(defn timeout
+  "Returns a channel that will close after msecs"
+  [^long msecs]
+  (timeout/timeout msecs))

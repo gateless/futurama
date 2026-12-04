@@ -1,5 +1,5 @@
 (ns futurama.core-test
-  (:require [clojure.core.async :refer [<! <!! >! go put! take! timeout] :as a]
+  (:require [clojure.core.async :refer [<! <!! >! go put! take!] :as a]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [clojure.walk :as walk]
             [futurama.core :refer [!<! !<!! !<!* <!* async async-> async->>
@@ -86,7 +86,7 @@
             f' (f/->future f)]
         (is (true? (async-cancellable? f)))
         (go
-          (<! (timeout 100))
+          (<! (f/timeout 100))
           (async-cancel! f')) ;;; cancelling the ->future causes the converted async object to be interrupted
         (is (true? @a))
         (is (true? (async-cancelled? f)))
@@ -110,7 +110,7 @@
                     (deliver a true))))]
         (is (true? (async-cancellable? f)))
         (go
-          (<! (timeout 100))
+          (<! (f/timeout 100))
           (async-cancel! f)) ;;; cancelling the thread causes the backing thread to be interrupted
         (is (true? @a))
         (is (true? (async-cancelled? f)))
@@ -134,7 +134,7 @@
                     (deliver a true))))]
         (is (true? (async-cancellable? f)))
         (go
-          (<! (timeout 100))
+          (<! (f/timeout 100))
           (async-cancel! f)) ;;; cancelling the thread causes the backing thread to be interrupted
         (is (true? @a))
         (is (true? (async-cancelled? f)))
@@ -160,7 +160,7 @@
                     (deliver a true))))]
         (is (true? (async-cancellable? f)))
         (go
-          (<! (timeout 100))
+          (<! (f/timeout 100))
           (async-cancel! f)) ;;; cancelling the thread causes the backing thread to be interrupted
         (is (true? @a))
         (is (true? (async-cancelled? f)))
@@ -189,7 +189,7 @@
                          (deliver a true)))))))]
         (is (true? (async-cancellable? f)))
         (go
-          (<! (timeout 100))
+          (<! (f/timeout 100))
           (async-cancel! f)) ;;; cancelling the thread causes the backing thread to be interrupted
         (is (true? @a))
         (is (true? (async-cancelled? f)))
@@ -306,7 +306,7 @@
                   (fn [n]
                     (async
                       (when (odd? n)
-                        (!<! (timeout (- 1000 (* n 100))))
+                        (!<! (f/timeout (- 1000 (* n 100))))
                         n)))
                   (range 10)))))))
 
@@ -317,7 +317,7 @@
                   (fn [n]
                     (async
                       (when (number? n)
-                        (!<! (timeout 50))
+                        (!<! (f/timeout 50))
                         true)))
                   (range 10))))))
   (testing "async-every? async test returns false when some false"
@@ -326,7 +326,7 @@
                   (fn [n]
                     (async
                       (when (not= n 5)
-                        (!<! (timeout 50))
+                        (!<! (f/timeout 50))
                         true)))
                   (range 10)))))))
 
@@ -383,7 +383,7 @@
              (apply map + args)
              (!<!! (apply async-map async-handler args))))))
   (testing "can loop map concurrently, performance test"
-    (let [run     #(<!! (async-map (fn [x] (async (!<! (timeout 50)) (inc x)))
+    (let [run     #(<!! (async-map (fn [x] (async (!<! (f/timeout 50)) (inc x)))
                                    (range 10)))
           _warmup (run)
           elapsed (min-elapsed-ms 10 run)]
@@ -407,7 +407,7 @@
                           :let [c (+ a b)]
                           :when (and (odd? a) (odd? b))]
                          (async
-                           (!<! (timeout 50))
+                           (!<! (f/timeout 50))
                            [a b c (+ a b c)])))
           _warmup (run)
           elapsed (min-elapsed-ms 10 run)]
@@ -489,7 +489,7 @@
                      (CompletableFuture/completedFuture
                       (thread
                         (go
-                          (<! (timeout 50))
+                          (<! (f/timeout 50))
                           (let [c (CompletableFuture.)]
                             (>! c {:foo "bar"})
                             (delay
@@ -507,7 +507,7 @@
                        (CompletableFuture/completedFuture
                         (thread
                           (go
-                            (<! (timeout 50))
+                            (<! (f/timeout 50))
                             (delay
                               (future
                                 (let [p (promise)]
@@ -536,7 +536,7 @@
           freqs (probe-binding n (fn []
                                    (binding [*bind-probe* :bound]
                                      (!<!! (async
-                                             (!<! (timeout 1))
+                                             (!<! (f/timeout 1))
                                              *bind-probe*)))))]
       (is (= {:bound n} freqs)
           (str "binding lost with bind-outside: " freqs))))
@@ -545,7 +545,7 @@
           freqs (probe-binding n (fn []
                                    (binding [*bind-probe* :bound]
                                      (<!! (go
-                                            (<! (timeout 1))
+                                            (<! (f/timeout 1))
                                             *bind-probe*)))))]
       (is (= {:bound n} freqs)
           (str "binding lost with bind-outside: " freqs)))))
@@ -558,7 +558,7 @@
         (let [freqs (probe-binding n (fn []
                                        (!<!! (async
                                                (binding [*bind-probe* :bound]
-                                                 (!<! (timeout 1))
+                                                 (!<! (f/timeout 1))
                                                  *bind-probe*)))))]
           (is (= {:bound n} freqs)
               (str "binding lost across park: " freqs))))))
@@ -569,7 +569,7 @@
         (let [freqs (probe-binding n (fn []
                                        (<!! (go
                                               (binding [*bind-probe* :bound]
-                                                (<! (timeout 1))
+                                                (<! (f/timeout 1))
                                                 *bind-probe*)))))]
           (is (= {:bound n} freqs)
               (str "binding lost across park: " freqs)))))))
@@ -582,9 +582,9 @@
         (let [freqs (probe-binding n (fn []
                                        (!<!! (async
                                                (binding [*bind-probe* 0]
-                                                 (!<! (timeout 1))
+                                                 (!<! (f/timeout 1))
                                                  (binding [*bind-probe* (inc *bind-probe*)]
-                                                   (!<! (timeout 1))
+                                                   (!<! (f/timeout 1))
                                                    *bind-probe*))))))]
           (is (= {1 n} freqs)
               (str "binding lost across park: " freqs))))))
@@ -595,9 +595,9 @@
         (let [freqs (probe-binding n (fn []
                                        (<!! (go
                                               (binding [*bind-probe* 0]
-                                                (<! (timeout 1))
+                                                (<! (f/timeout 1))
                                                 (binding [*bind-probe* (inc *bind-probe*)]
-                                                  (<! (timeout 1))
+                                                  (<! (f/timeout 1))
                                                   *bind-probe*))))))]
           (is (= {1 n} freqs)
               (str "binding lost across park: " freqs)))))))
